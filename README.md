@@ -36,3 +36,6 @@ Aktivitas: Perbaikan dan perombakan dokumen SRS agar sesuai dengan kode baru di 
 Menambahkan dan merapikan kebutuhan fitur baru yang baru dibuat di kode: fitur notulensi rapat dengan upload file PDF untuk sekretaris, pencatatan iuran kas per divisi untuk bendahara, chat surat izin tidak hadir, dan presensi kehadiran per divisi.
 Memperbaiki diagram ERD konseptual dan Relasi Antar Tabel (RAT) basis data menjadi 7 tabel/entitas resmi SINERGI.
 
+Minggu ke-5
+perubahan commit 
+
