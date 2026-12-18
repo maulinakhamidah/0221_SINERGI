@@ -39,3 +39,8 @@ Memperbaiki diagram ERD konseptual dan Relasi Antar Tabel (RAT) basis data menja
 Minggu ke-5
 perubahan commit 
 
+minggu ke-6
+
+jumat, 18 Desember 2026
+commit backend sebanayak 3 commit
+
