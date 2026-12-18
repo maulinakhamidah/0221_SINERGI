@@ -37,10 +37,14 @@ Menambahkan dan merapikan kebutuhan fitur baru yang baru dibuat di kode: fitur n
 Memperbaiki diagram ERD konseptual dan Relasi Antar Tabel (RAT) basis data menjadi 7 tabel/entitas resmi SINERGI.
 
 Minggu ke-5
+
+senin, 7 Desember 2026
+
 perubahan commit 
 
 minggu ke-6
 
-jumat, 18 Desember 2026
+jumat, 18 Desember 2026|
+
 commit backend sebanayak 3 commit
 
