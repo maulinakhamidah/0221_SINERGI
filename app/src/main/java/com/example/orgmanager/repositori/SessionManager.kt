@@ -1,14 +1,30 @@
-package com.example.orgmanager.data.remote
+package com.example.orgmanager.repositori
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
-import com.example.orgmanager.data.model.OrgDataRepository
-import com.example.orgmanager.data.model.User
+import com.example.orgmanager.modeldata.OrgDataRepository
+import com.example.orgmanager.modeldata.User
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class SessionState(
+    val isLoggedIn: Boolean = false,
+    val user: User? = null
+)
 
 class SessionManager(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _session = MutableStateFlow(
+        SessionState(
+            isLoggedIn = !prefs.getString(KEY_TOKEN, null).isNullOrBlank(),
+            user = getSavedUser()
+        )
+    )
+    val session: StateFlow<SessionState> = _session.asStateFlow()
 
     fun saveSession(token: String, refreshToken: String, user: User) {
         prefs.edit()
@@ -21,9 +37,19 @@ class SessionManager(context: Context) {
             .putString(KEY_USER_DIVISION, user.divisionName)
             .apply()
         OrgDataRepository.currentUser = user
+        _session.value = SessionState(isLoggedIn = true, user = user)
     }
 
     fun getToken(): String? = prefs.getString(KEY_TOKEN, null)
+
+    fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH_TOKEN, null)
+
+    fun updateTokens(token: String, refreshToken: String) {
+        prefs.edit()
+            .putString(KEY_TOKEN, token)
+            .putString(KEY_REFRESH_TOKEN, refreshToken)
+            .apply()
+    }
 
     fun getSavedUser(): User? {
         val token = getToken() ?: return null
@@ -47,6 +73,7 @@ class SessionManager(context: Context) {
             .remove(KEY_USER_DIVISION)
             .apply()
         OrgDataRepository.currentUser = null
+        _session.value = SessionState(isLoggedIn = false, user = null)
     }
 
     fun getBaseUrl(): String {
@@ -64,10 +91,9 @@ class SessionManager(context: Context) {
 
     fun defaultBaseUrl(): String {
         return if (isEmulator()) {
-            "http://10.0.2.2:3000/api/"
+            "http://10.0.2.2:3000/api/v1/"
         } else {
-            // Gunakan `adb reverse tcp:3000 tcp:3000` untuk HP via USB atau ganti IP Wi-Fi laptop
-            "http://127.0.0.1:3000/api/"
+            "http://127.0.0.1:3000/api/v1/"
         }
     }
 
@@ -76,9 +102,13 @@ class SessionManager(context: Context) {
         if (!u.startsWith("http://") && !u.startsWith("https://")) {
             u = "http://$u"
         }
-        if (!u.endsWith("/")) u += "/"
-        if (!u.endsWith("api/")) u = u.trimEnd('/') + "/api/"
-        return u
+        u = u.trimEnd('/')
+        if (u.endsWith("/api")) {
+            u = "$u/v1"
+        } else if (!u.endsWith("/api/v1")) {
+            u = "$u/api/v1"
+        }
+        return "$u/"
     }
 
     private fun isEmulator(): Boolean {
