@@ -1,4 +1,4 @@
-package com.example.orgmanager.data.model
+package com.example.orgmanager.modeldata
 
 import kotlinx.serialization.Serializable
 
@@ -98,13 +98,12 @@ data class AbsensiDivisi(
 )
 
 object OrgDataRepository {
-    // Akun Pengguna Terdaftar dengan Password Terstruktur & Jelas
+    // Daftar awal pengguna sebelum sinkronisasi dengan backend (autentikasi selalu lewat API)
     val users = mutableListOf(
         User(
             id = "1",
             name = "Maulina Khamidah",
             nim = "20240140221",
-            password = "admin123",
             role = "ADMIN",
             divisionName = "Ketua & BPH"
         ),
@@ -112,7 +111,6 @@ object OrgDataRepository {
             id = "2",
             name = "Ahmad Arsyad",
             nim = "20240140101",
-            password = "member123",
             role = "MEMBER",
             divisionName = "Divisi Kominfo"
         ),
@@ -120,7 +118,6 @@ object OrgDataRepository {
             id = "3",
             name = "Rania Dewi Wicaksono",
             nim = "20240140150",
-            password = "member123",
             role = "MEMBER",
             divisionName = "Divisi PSDM"
         ),
@@ -128,7 +125,6 @@ object OrgDataRepository {
             id = "4",
             name = "Budi Santoso",
             nim = "20240140188",
-            password = "member123",
             role = "MEMBER",
             divisionName = "Divisi Hubungan Masyarakat"
         )
@@ -198,6 +194,24 @@ object OrgDataRepository {
             isiNotulensi = "Pemetaan calon sponsor kegiatan, penyebaran proposal ke instansi mitra, dan alur komunikasi perizinan tempat kampus.",
             namaSekretaris = "Sekretaris Divisi Humas",
             namaFileLampiran = "Notulensi_Humas_Kemitraan.pdf"
+        ),
+        NotulensiRapat(
+            id = "5",
+            judulRapat = "Rapat Strategi Bazaar & Penggalangan Dana Usaha",
+            divisionName = "Divisi Dana Usaha",
+            tanggal = "12 Nov 2026",
+            isiNotulensi = "Penentuan produk merchandise himpunan, pembagian jadwal piket stand bazar kampus, dan target pemasukan dana usaha.",
+            namaSekretaris = "Sekretaris Divisi Dana Usaha",
+            namaFileLampiran = "Notulensi_Danus_Bazaar.pdf"
+        ),
+        NotulensiRapat(
+            id = "6",
+            judulRapat = "Rapat Persiapan Pekan Olahraga & Seni Mahasiswa",
+            divisionName = "Divisi Minat & Bakat",
+            tanggal = "10 Nov 2026",
+            isiNotulensi = "Pendataan cabang lomba futsal, badminton, dan akustik, penyewaan lapangan, serta penjadwalan latihan rutin anggota.",
+            namaSekretaris = "Sekretaris Divisi Minat & Bakat",
+            namaFileLampiran = "Notulensi_Miba_Porseni.pdf"
         )
     )
 

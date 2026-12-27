@@ -1,4 +1,4 @@
-package com.example.orgmanager.data.model
+package com.example.orgmanager.modeldata
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -21,6 +21,11 @@ data class RegisterRequest(
     val password: String,
     val role: String,
     val divisionName: String
+)
+
+@Serializable
+data class RefreshTokenRequest(
+    val refreshToken: String
 )
 
 @Serializable
