@@ -65,24 +65,29 @@ class SessionManager(context: Context) {
     }
 
     fun getSavedUser(): User? {
-        val token = getToken() ?: return null
-        if (token.isBlank()) return null
-        val id = prefs.getString(KEY_USER_ID, null) ?: return null
-        val name = prefs.getString(KEY_USER_NAME, null) ?: return null
-        val nim = prefs.getString(KEY_USER_NIM, null) ?: return null
-        val role = prefs.getString(KEY_USER_ROLE, "MEMBER") ?: "MEMBER"
-        val division = prefs.getString(KEY_USER_DIVISION, "Divisi Kominfo") ?: "Divisi Kominfo"
-        val email = prefs.getString(KEY_USER_EMAIL, "") ?: ""
-        val phone = prefs.getString(KEY_USER_PHONE, "-") ?: "-"
-        return User(
-            id = id,
-            name = name,
-            nim = nim,
-            role = role,
-            divisionName = division,
-            email = email,
-            noTelepon = phone
-        )
+        return try {
+            val token = getToken() ?: return null
+            if (token.isBlank()) return null
+            val id = prefs.getString(KEY_USER_ID, null) ?: return null
+            val name = prefs.getString(KEY_USER_NAME, null) ?: return null
+            val nim = prefs.getString(KEY_USER_NIM, null) ?: return null
+            val role = prefs.getString(KEY_USER_ROLE, "MEMBER") ?: "MEMBER"
+            val division = prefs.getString(KEY_USER_DIVISION, "Divisi Kominfo") ?: "Divisi Kominfo"
+            val email = prefs.getString(KEY_USER_EMAIL, "") ?: ""
+            val phone = prefs.getString(KEY_USER_PHONE, "-") ?: "-"
+            User(
+                id = id,
+                name = name,
+                nim = nim,
+                role = role,
+                divisionName = division,
+                email = email,
+                noTelepon = phone
+            )
+        } catch (_: Exception) {
+            clearSession()
+            null
+        }
     }
 
     fun clearSession() {
