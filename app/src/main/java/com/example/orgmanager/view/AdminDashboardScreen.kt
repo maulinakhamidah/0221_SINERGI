@@ -88,13 +88,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.orgmanager.modeldata.Announcement
+import com.example.orgmanager.modeldata.CreateDivisiRequest
 import com.example.orgmanager.modeldata.CreateIuranRequest
 import com.example.orgmanager.modeldata.CreateNotulensiRequest
 import com.example.orgmanager.modeldata.CreatePerizinanRequest
+import com.example.orgmanager.modeldata.CreateUserAdminRequest
 import com.example.orgmanager.modeldata.DashboardUiState
+import com.example.orgmanager.modeldata.Divisi
 import com.example.orgmanager.modeldata.IuranKas
 import com.example.orgmanager.modeldata.NotulensiRapat
 import com.example.orgmanager.modeldata.OrgDataRepository
+import com.example.orgmanager.modeldata.UpdateProfileRequest
 import com.example.orgmanager.repositori.LocalFileStorage
 import com.example.orgmanager.ui.theme.IndigoPrimary
 import com.example.orgmanager.ui.theme.SkyAccent
@@ -158,6 +162,11 @@ fun AdminDashboardScreen(
 
     var showAddIuranDialog by remember { mutableStateOf(false) }
     var editingIuran by remember { mutableStateOf<IuranKas?>(null) }
+
+    var showDivisiDialog by remember { mutableStateOf(false) }
+    var editingDivisi by remember { mutableStateOf<Divisi?>(null) }
+    var showAddMemberDialog by remember { mutableStateOf(false) }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
 
     var showChatPerizinanDialog by remember { mutableStateOf(false) }
     var showAbsensiDialog by remember { mutableStateOf(false) }
@@ -373,6 +382,12 @@ fun AdminDashboardScreen(
                             it.namaAnggota.contains(searchQuery, ignoreCase = true) ||
                             it.nim.contains(searchQuery, ignoreCase = true) ||
                             it.divisionName.contains(searchQuery, ignoreCase = true)
+                    }
+                    val divisionList = uiState.divisions.filter {
+                        searchQuery.isBlank() ||
+                            it.namaDivisi.contains(searchQuery, ignoreCase = true) ||
+                            it.koordinator.contains(searchQuery, ignoreCase = true) ||
+                            it.deskripsi.contains(searchQuery, ignoreCase = true)
                     }
                     val userList = uiState.users.filter {
                         searchQuery.isBlank() ||
@@ -993,70 +1008,205 @@ fun AdminDashboardScreen(
                         3 -> {
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 item {
+                                    SinergiGlossyOutlinedButton(
+                                        onClick = { showEditProfileDialog = true },
+                                        borderColors = SinergiGradients.BrandHeader,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(44.dp)
+                                    ) {
+                                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Edit Profil Saya (${adminUser.name})", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+
+                                item {
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     SinergiSectionHeader(
-                                        title = "Daftar Anggota & Pengurus",
-                                        subtitle = "${userList.size} orang terdaftar"
+                                        title = "Struktur Divisi Organisasi",
+                                        subtitle = "${divisionList.size} divisi aktif",
+                                        actionText = "+ Tambah",
+                                        onActionClick = {
+                                            editingDivisi = null
+                                            showDivisiDialog = true
+                                        }
                                     )
                                 }
-                                items(userList) { u ->
-                                    val isAdmin = u.role == "ADMIN"
+
+                                items(divisionList) { div ->
                                     SinergiGlossyCard(
-                                        accentGradient = if (isAdmin) SinergiGradients.BrandHeader else SinergiGradients.EmeraldTeal
+                                        accentGradient = SinergiGradients.VioletPink
                                     ) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(16.dp),
+                                                .padding(14.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.weight(1f)
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(3.dp)
                                             ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(44.dp)
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            Brush.linearGradient(
-                                                                if (isAdmin) SinergiGradients.VioletPink else SinergiGradients.EmeraldTeal
-                                                            )
-                                                        )
-                                                        .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
+                                                Text(
+                                                    text = div.namaDivisi,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = "Koordinator: ${div.koordinator} • Kuota: ${div.kuota}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                if (div.deskripsi.isNotBlank()) {
                                                     Text(
-                                                        text = FormatUtils.getInitials(u.name),
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 14.sp,
-                                                        color = Color.White
-                                                    )
-                                                }
-                                                Spacer(modifier = Modifier.width(12.dp))
-                                                Column {
-                                                    Text(
-                                                        text = u.name,
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                    Text(
-                                                        text = "NIM ${u.nim} • ${u.divisionName}",
+                                                        text = div.deskripsi,
                                                         style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
                                             }
+                                            Row {
+                                                IconButton(
+                                                    onClick = {
+                                                        editingDivisi = div
+                                                        showDivisiDialog = true
+                                                    }
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Edit,
+                                                        contentDescription = "Edit Divisi",
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        pendingDelete = PendingDelete(
+                                                            title = "Hapus Divisi",
+                                                            message = "Yakin ingin menghapus divisi \"${div.namaDivisi}\"? Akun anggota tetap aman.",
+                                                            onConfirm = { dashboardViewModel.deleteDivisi(div.id) }
+                                                        )
+                                                    }
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Delete,
+                                                        contentDescription = "Hapus Divisi",
+                                                        tint = MaterialTheme.colorScheme.error
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
 
-                                            SinergiStatusBadge(
-                                                text = if (isAdmin) "Pengurus" else "Anggota",
-                                                bgColor = if (isAdmin) semantic.infoBg else MaterialTheme.colorScheme.surfaceVariant,
-                                                textColor = if (isAdmin) semantic.infoText else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                item {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    SinergiSectionHeader(
+                                        title = "Direktori Anggota & Pengurus",
+                                        subtitle = "${userList.size} orang terdaftar",
+                                        actionText = "+ Tambah",
+                                        onActionClick = { showAddMemberDialog = true }
+                                    )
+                                }
+
+                                if (userList.isEmpty()) {
+                                    item {
+                                        Text(
+                                            text = "Anggota tidak ditemukan.",
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(16.dp)
+                                        )
+                                    }
+                                } else {
+                                    items(userList) { u ->
+                                        val isAdmin = u.role == "ADMIN"
+                                        SinergiGlossyCard(
+                                            accentGradient = if (isAdmin) SinergiGradients.BrandHeader else SinergiGradients.EmeraldTeal
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(16.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(44.dp)
+                                                            .clip(CircleShape)
+                                                            .background(
+                                                                Brush.linearGradient(
+                                                                    if (isAdmin) SinergiGradients.VioletPink else SinergiGradients.EmeraldTeal
+                                                                )
+                                                            )
+                                                            .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            text = FormatUtils.getInitials(u.name),
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 14.sp,
+                                                            color = Color.White
+                                                        )
+                                                    }
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        Text(
+                                                            text = u.name,
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                        Text(
+                                                            text = "NIM ${u.nim} • ${u.divisionName}",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                        Text(
+                                                            text = "WA: ${u.noTelepon.ifBlank { "-" }} • ${u.email.ifBlank { "-" }}",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.primary,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    SinergiStatusBadge(
+                                                        text = if (isAdmin) "Pengurus" else "Anggota",
+                                                        bgColor = if (isAdmin) semantic.infoBg else MaterialTheme.colorScheme.surfaceVariant,
+                                                        textColor = if (isAdmin) semantic.infoText else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                    if (u.id != adminUser.id) {
+                                                        IconButton(
+                                                            onClick = {
+                                                                pendingDelete = PendingDelete(
+                                                                    title = "Hapus Anggota",
+                                                                    message = "Yakin ingin menghapus akun \"${u.name}\" (NIM ${u.nim})?",
+                                                                    onConfirm = { dashboardViewModel.deleteMember(u.id) }
+                                                                )
+                                                            }
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.Delete,
+                                                                contentDescription = "Hapus Anggota",
+                                                                tint = MaterialTheme.colorScheme.error
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1696,6 +1846,241 @@ fun AdminDashboardScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showAddIuranDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    if (showDivisiDialog) {
+        val currentEdit = editingDivisi
+        var namaDivInput by remember(currentEdit) { mutableStateOf(currentEdit?.namaDivisi ?: "") }
+        var koordinatorInput by remember(currentEdit) { mutableStateOf(currentEdit?.koordinator ?: "") }
+        var kuotaInput by remember(currentEdit) { mutableStateOf((currentEdit?.kuota ?: 20).toString()) }
+        var deskripsiInput by remember(currentEdit) { mutableStateOf(currentEdit?.deskripsi ?: "") }
+
+        AlertDialog(
+            onDismissRequest = { showDivisiDialog = false },
+            title = { Text(if (currentEdit == null) "Tambah Divisi Baru" else "Edit Divisi") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    OutlinedTextField(
+                        value = namaDivInput,
+                        onValueChange = { namaDivInput = it },
+                        label = { Text("Nama Divisi") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = koordinatorInput,
+                        onValueChange = { koordinatorInput = it },
+                        label = { Text("Koordinator Divisi") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = kuotaInput,
+                        onValueChange = { kuotaInput = it },
+                        label = { Text("Kuota Anggota") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = deskripsiInput,
+                        onValueChange = { deskripsiInput = it },
+                        label = { Text("Deskripsi / Tupoksi") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (namaDivInput.isNotBlank() && koordinatorInput.isNotBlank()) {
+                            val req = CreateDivisiRequest(
+                                namaDivisi = namaDivInput.trim(),
+                                deskripsi = deskripsiInput.trim(),
+                                koordinator = koordinatorInput.trim(),
+                                kuota = kuotaInput.toIntOrNull() ?: 20
+                            )
+                            if (currentEdit == null) {
+                                dashboardViewModel.addDivisi(req) { showDivisiDialog = false }
+                            } else {
+                                dashboardViewModel.updateDivisi(currentEdit.id, req) { showDivisiDialog = false }
+                            }
+                        } else {
+                            Toast.makeText(context, "Nama divisi dan koordinator wajib diisi", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) {
+                    Text(if (currentEdit == null) "Simpan" else "Perbarui")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDivisiDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    if (showAddMemberDialog) {
+        var namaInput by remember { mutableStateOf("") }
+        var nimInput by remember { mutableStateOf("") }
+        var emailInput by remember { mutableStateOf("") }
+        var phoneInput by remember { mutableStateOf("") }
+        var divInput by remember { mutableStateOf(availableDivisions[1]) }
+        var roleInput by remember { mutableStateOf("MEMBER") }
+
+        AlertDialog(
+            onDismissRequest = { showAddMemberDialog = false },
+            title = { Text("Tambah Anggota Baru") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    OutlinedTextField(
+                        value = namaInput,
+                        onValueChange = { namaInput = it },
+                        label = { Text("Nama Lengkap") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = nimInput,
+                        onValueChange = { nimInput = it },
+                        label = { Text("NIM") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = emailInput,
+                        onValueChange = { emailInput = it },
+                        label = { Text("Email Aktif") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = phoneInput,
+                        onValueChange = { phoneInput = it },
+                        label = { Text("No. Telepon / WhatsApp") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("Divisi", style = MaterialTheme.typography.labelLarge)
+                    SinergiPillChipRow(
+                        options = availableDivisions.drop(1),
+                        selectedOption = divInput,
+                        onSelect = { divInput = it }
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = roleInput == "MEMBER", onClick = { roleInput = "MEMBER" }, label = { Text("Anggota") })
+                        FilterChip(selected = roleInput == "ADMIN", onClick = { roleInput = "ADMIN" }, label = { Text("Pengurus") })
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (namaInput.isNotBlank() && nimInput.trim().length >= 5) {
+                            dashboardViewModel.addMember(
+                                CreateUserAdminRequest(
+                                    name = namaInput.trim(),
+                                    nim = nimInput.trim(),
+                                    email = emailInput.trim(),
+                                    noTelepon = phoneInput.trim().ifBlank { "-" },
+                                    divisionName = divInput,
+                                    role = roleInput
+                                )
+                            ) {
+                                showAddMemberDialog = false
+                            }
+                        } else {
+                            Toast.makeText(context, "Nama dan NIM minimal 5 digit wajib diisi", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) {
+                    Text("Simpan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddMemberDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    if (showEditProfileDialog) {
+        var namaProf by remember { mutableStateOf(adminUser.name) }
+        var emailProf by remember { mutableStateOf(adminUser.email) }
+        var phoneProf by remember { mutableStateOf(adminUser.noTelepon) }
+        var divProf by remember { mutableStateOf(adminUser.divisionName) }
+
+        AlertDialog(
+            onDismissRequest = { showEditProfileDialog = false },
+            title = { Text("Edit Profil Saya") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    OutlinedTextField(
+                        value = namaProf,
+                        onValueChange = { namaProf = it },
+                        label = { Text("Nama Lengkap") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = emailProf,
+                        onValueChange = { emailProf = it },
+                        label = { Text("Email") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = phoneProf,
+                        onValueChange = { phoneProf = it },
+                        label = { Text("No. Telepon / WhatsApp") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("Divisi", style = MaterialTheme.typography.labelLarge)
+                    SinergiPillChipRow(
+                        options = availableDivisions.drop(1),
+                        selectedOption = divProf,
+                        onSelect = { divProf = it }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (namaProf.isNotBlank()) {
+                            dashboardViewModel.updateMyProfile(
+                                UpdateProfileRequest(
+                                    name = namaProf.trim(),
+                                    email = emailProf.trim(),
+                                    noTelepon = phoneProf.trim().ifBlank { "-" },
+                                    divisionName = divProf
+                                )
+                            ) {
+                                showEditProfileDialog = false
+                            }
+                        }
+                    }
+                ) {
+                    Text("Simpan Profil")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditProfileDialog = false }) {
                     Text("Batal")
                 }
             }
