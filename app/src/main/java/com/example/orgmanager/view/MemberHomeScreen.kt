@@ -405,10 +405,15 @@ fun MemberHomeScreen(
                                                     modifier = Modifier.weight(1f)
                                                 )
                                                 Spacer(modifier = Modifier.width(8.dp))
+                                                val (prioBg, prioFg) = when (ann.prioritas.lowercase()) {
+                                                    "urgent" -> semantic.errorBg to semantic.errorText
+                                                    "penting" -> semantic.warningBg to semantic.warningText
+                                                    else -> semantic.infoBg to semantic.infoText
+                                                }
                                                 SinergiStatusBadge(
                                                     text = ann.prioritas,
-                                                    bgColor = if (ann.prioritas.equals("Penting", ignoreCase = true)) semantic.errorBg else semantic.infoBg,
-                                                    textColor = if (ann.prioritas.equals("Penting", ignoreCase = true)) semantic.errorText else semantic.infoText
+                                                    bgColor = prioBg,
+                                                    textColor = prioFg
                                                 )
                                             }
                                             Text(
@@ -417,7 +422,7 @@ fun MemberHomeScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                             Text(
-                                                text = ann.date,
+                                                text = "${ann.kategori} • ${ann.date}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -429,11 +434,55 @@ fun MemberHomeScreen(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     SinergiSectionHeader(
                                         title = "Agenda Kegiatan",
-                                        subtitle = "${events.size} kegiatan mendatang"
+                                        subtitle = "${events.size} kegiatan"
                                     )
                                 }
 
+                                item {
+                                    SinergiGlossyOutlinedButton(
+                                        onClick = {
+                                            try {
+                                                val savedPdf = LocalFileStorage.exportLaporanKegiatanPdf(
+                                                    context = context,
+                                                    events = uiState.events,
+                                                    absensiList = uiState.absensiList
+                                                )
+                                                previewLocalFile = savedPdf
+                                                Toast.makeText(
+                                                    context,
+                                                    "PDF disimpan: ${savedPdf.name}",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            } catch (_: Exception) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Gagal menyimpan berkas PDF, periksa kapasitas penyimpanan",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        },
+                                        borderColors = SinergiGradients.EmeraldTeal,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(44.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Download,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Ekspor Jadwal Kegiatan (PDF)", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+
                                 items(events) { event ->
+                                    val (evBg, evFg) = when (event.status.lowercase()) {
+                                        "berlangsung" -> semantic.warningBg to semantic.warningText
+                                        "selesai" -> semantic.successBg to semantic.successText
+                                        "dibatalkan" -> semantic.errorBg to semantic.errorText
+                                        else -> semantic.infoBg to semantic.infoText
+                                    }
                                     SinergiGlossyCard(
                                         accentGradient = SinergiGradients.EmeraldTeal
                                     ) {
@@ -441,11 +490,24 @@ fun MemberHomeScreen(
                                             modifier = Modifier.padding(16.dp),
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Text(
-                                                text = event.title,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold
-                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = event.title,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                SinergiStatusBadge(
+                                                    text = event.status.ifBlank { "Direncanakan" },
+                                                    bgColor = evBg,
+                                                    textColor = evFg
+                                                )
+                                            }
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Icon(
                                                     imageVector = Icons.Default.CalendarToday,
@@ -713,6 +775,7 @@ fun MemberHomeScreen(
                                 } else {
                                     items(myPerizinanList) { p ->
                                     val isApproved = p.status == "Disetujui"
+                                    val isRejected = p.status == "Ditolak"
                                     SinergiGlossyCard(
                                         accentGradient = SinergiGradients.AmberRose
                                     ) {
@@ -732,8 +795,16 @@ fun MemberHomeScreen(
                                                 )
                                                 SinergiStatusBadge(
                                                     text = p.status,
-                                                    bgColor = if (isApproved) semantic.successBg else semantic.warningBg,
-                                                    textColor = if (isApproved) semantic.successText else semantic.warningText
+                                                    bgColor = when {
+                                                        isApproved -> semantic.successBg
+                                                        isRejected -> semantic.errorBg
+                                                        else -> semantic.warningBg
+                                                    },
+                                                    textColor = when {
+                                                        isApproved -> semantic.successText
+                                                        isRejected -> semantic.errorText
+                                                        else -> semantic.warningText
+                                                    }
                                                 )
                                             }
                                             Text(

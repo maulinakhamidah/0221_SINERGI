@@ -486,6 +486,11 @@ fun AdminDashboardScreen(
                                 }
 
                                 items(announcementList) { item ->
+                                    val (prioBg, prioFg) = when (item.prioritas.lowercase()) {
+                                        "urgent" -> semantic.errorBg to semantic.errorText
+                                        "penting" -> semantic.warningBg to semantic.warningText
+                                        else -> semantic.infoBg to semantic.infoText
+                                    }
                                     SinergiGlossyCard(
                                         accentGradient = SinergiGradients.AmberRose
                                     ) {
@@ -493,11 +498,24 @@ fun AdminDashboardScreen(
                                             modifier = Modifier.padding(16.dp),
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Text(
-                                                text = item.title,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold
-                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = item.title,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                SinergiStatusBadge(
+                                                    text = item.prioritas,
+                                                    bgColor = prioBg,
+                                                    textColor = prioFg
+                                                )
+                                            }
                                             Text(
                                                 text = item.content,
                                                 style = MaterialTheme.typography.bodyMedium,
@@ -509,7 +527,7 @@ fun AdminDashboardScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = item.date,
+                                                    text = "${item.kategori} • ${item.date}",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.primary
                                                 )
@@ -557,7 +575,51 @@ fun AdminDashboardScreen(
                                     )
                                 }
 
+                                item {
+                                    SinergiGlossyOutlinedButton(
+                                        onClick = {
+                                            try {
+                                                val savedPdf = LocalFileStorage.exportLaporanKegiatanPdf(
+                                                    context = context,
+                                                    events = uiState.events,
+                                                    absensiList = uiState.absensiList
+                                                )
+                                                previewLocalFile = savedPdf
+                                                Toast.makeText(
+                                                    context,
+                                                    "PDF disimpan: ${savedPdf.name}",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            } catch (_: Exception) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Gagal menyimpan berkas PDF, periksa kapasitas penyimpanan",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        },
+                                        borderColors = SinergiGradients.EmeraldTeal,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(44.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Download,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Ekspor Laporan Kegiatan & Presensi (PDF)", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+
                                 items(eventList) { ev ->
+                                    val (evBg, evFg) = when (ev.status.lowercase()) {
+                                        "berlangsung" -> semantic.warningBg to semantic.warningText
+                                        "selesai" -> semantic.successBg to semantic.successText
+                                        "dibatalkan" -> semantic.errorBg to semantic.errorText
+                                        else -> semantic.infoBg to semantic.infoText
+                                    }
                                     SinergiGlossyCard(
                                         accentGradient = SinergiGradients.EmeraldTeal
                                     ) {
@@ -572,6 +634,11 @@ fun AdminDashboardScreen(
                                                 modifier = Modifier.weight(1f),
                                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
+                                                SinergiStatusBadge(
+                                                    text = ev.status.ifBlank { "Direncanakan" },
+                                                    bgColor = evBg,
+                                                    textColor = evFg
+                                                )
                                                 Text(
                                                     text = ev.title,
                                                     style = MaterialTheme.typography.titleMedium,
@@ -1029,6 +1096,7 @@ fun AdminDashboardScreen(
                     } else {
                         perizinanList.forEach { p ->
                             val isApproved = p.status == "Disetujui"
+                            val isRejected = p.status == "Ditolak"
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
@@ -1053,24 +1121,46 @@ fun AdminDashboardScreen(
                                         }
                                         SinergiStatusBadge(
                                             text = p.status,
-                                            bgColor = if (isApproved) semantic.successBg else semantic.warningBg,
-                                            textColor = if (isApproved) semantic.successText else semantic.warningText
+                                            bgColor = when {
+                                                isApproved -> semantic.successBg
+                                                isRejected -> semantic.errorBg
+                                                else -> semantic.warningBg
+                                            },
+                                            textColor = when {
+                                                isApproved -> semantic.successText
+                                                isRejected -> semantic.errorText
+                                                else -> semantic.warningText
+                                            }
                                         )
                                     }
                                     Text(text = "\"${p.alasan}\"", style = MaterialTheme.typography.bodySmall)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         if (!isApproved) {
                                             Button(
                                                 onClick = { dashboardViewModel.updatePerizinanStatus(p.id, "Disetujui") },
                                                 shape = RoundedCornerShape(10.dp),
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .height(40.dp)
                                             ) {
-                                                Text("Setujui Izin")
+                                                Text("Setujui", fontSize = 12.sp)
+                                            }
+                                        }
+                                        if (!isRejected) {
+                                            OutlinedButton(
+                                                onClick = { dashboardViewModel.updatePerizinanStatus(p.id, "Ditolak") },
+                                                shape = RoundedCornerShape(10.dp),
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                border = BorderStroke(1.dp, semantic.warningText.copy(alpha = 0.6f)),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(40.dp)
+                                            ) {
+                                                Text("Tolak", fontSize = 12.sp, color = semantic.warningText)
                                             }
                                         }
                                         OutlinedButton(
@@ -1082,13 +1172,15 @@ fun AdminDashboardScreen(
                                                 )
                                             },
                                             shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(42.dp)
+                                                .height(40.dp)
                                         ) {
                                             Text(
                                                 text = "Hapus",
+                                                fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.error,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -1228,11 +1320,30 @@ fun AdminDashboardScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    SinergiStatusBadge(
-                                        text = abs.statusKehadiran,
-                                        bgColor = statusBg,
-                                        textColor = statusFg
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        SinergiStatusBadge(
+                                            text = abs.statusKehadiran,
+                                            bgColor = statusBg,
+                                            textColor = statusFg
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                pendingDelete = PendingDelete(
+                                                    title = "Hapus Presensi",
+                                                    message = "Yakin ingin menghapus rekaman presensi \"${abs.namaAnggota}\"?",
+                                                    onConfirm = { dashboardViewModel.deletePresensi(abs.id) }
+                                                )
+                                            },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Hapus Presensi",
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
                                 }
 
                                 Row(
@@ -1270,12 +1381,17 @@ fun AdminDashboardScreen(
         var newTitle by remember(currentEdit) { mutableStateOf(currentEdit?.title ?: "") }
         var newContent by remember(currentEdit) { mutableStateOf(currentEdit?.content ?: "") }
         var newDate by remember(currentEdit) { mutableStateOf(currentEdit?.date ?: "23 Nov 2026") }
+        var newKategori by remember(currentEdit) { mutableStateOf(currentEdit?.kategori ?: "Umum") }
+        var newPrioritas by remember(currentEdit) { mutableStateOf(currentEdit?.prioritas ?: "Info") }
 
         AlertDialog(
             onDismissRequest = { showAddAnnouncementDialog = false },
             title = { Text(if (currentEdit == null) "Buat Pengumuman" else "Edit Pengumuman") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
                     OutlinedTextField(
                         value = newTitle,
                         onValueChange = { newTitle = it },
@@ -1289,6 +1405,18 @@ fun AdminDashboardScreen(
                         label = { Text("Isi Pengumuman") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3
+                    )
+                    Text("Kategori", style = MaterialTheme.typography.labelLarge)
+                    SinergiPillChipRow(
+                        options = listOf("Rapat", "Administrasi", "Acara", "Umum"),
+                        selectedOption = newKategori,
+                        onSelect = { newKategori = it }
+                    )
+                    Text("Prioritas Urgensi", style = MaterialTheme.typography.labelLarge)
+                    SinergiPillChipRow(
+                        options = listOf("Urgent", "Penting", "Info"),
+                        selectedOption = newPrioritas,
+                        onSelect = { newPrioritas = it }
                     )
                     SinergiDatePickerField(
                         value = newDate,
@@ -1306,14 +1434,18 @@ fun AdminDashboardScreen(
                                 dashboardViewModel.addAnnouncement(
                                     title = newTitle.trim(),
                                     content = newContent.trim(),
-                                    date = newDate.trim()
+                                    date = newDate.trim(),
+                                    kategori = newKategori,
+                                    prioritas = newPrioritas
                                 )
                             } else {
                                 dashboardViewModel.updateAnnouncement(
                                     id = currentEdit.id,
                                     title = newTitle.trim(),
                                     content = newContent.trim(),
-                                    date = newDate.trim()
+                                    date = newDate.trim(),
+                                    kategori = newKategori,
+                                    prioritas = newPrioritas
                                 )
                             }
                             showAddAnnouncementDialog = false
