@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
@@ -80,6 +81,7 @@ import com.example.orgmanager.modeldata.CheckinPresensiRequest
 import com.example.orgmanager.modeldata.CreatePerizinanRequest
 import com.example.orgmanager.modeldata.DashboardUiState
 import com.example.orgmanager.modeldata.OrgDataRepository
+import com.example.orgmanager.modeldata.UpdateProfileRequest
 import com.example.orgmanager.repositori.LocalFileStorage
 import com.example.orgmanager.ui.theme.SinergiGradients
 import com.example.orgmanager.viewmodel.DashboardViewModel
@@ -132,6 +134,7 @@ fun MemberHomeScreen(
     )
     var showChatPerizinanDialog by remember { mutableStateOf(false) }
     var showAbsensiDialog by remember { mutableStateOf(false) }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var previewLocalFile by remember { mutableStateOf<File?>(null) }
 
@@ -269,6 +272,12 @@ fun MemberHomeScreen(
                             it.namaAnggota.contains(searchQuery, ignoreCase = true) ||
                             it.nim.contains(searchQuery, ignoreCase = true) ||
                             it.divisionName.contains(searchQuery, ignoreCase = true)
+                    }
+                    val divisionList = uiState.divisions.filter {
+                        searchQuery.isBlank() ||
+                            it.namaDivisi.contains(searchQuery, ignoreCase = true) ||
+                            it.koordinator.contains(searchQuery, ignoreCase = true) ||
+                            it.deskripsi.contains(searchQuery, ignoreCase = true)
                     }
                     val userList = uiState.users.filter {
                         searchQuery.isBlank() ||
@@ -1074,66 +1083,139 @@ fun MemberHomeScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 item {
+                                    SinergiGlossyOutlinedButton(
+                                        onClick = { showEditProfileDialog = true },
+                                        borderColors = SinergiGradients.BrandHeader,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(44.dp)
+                                    ) {
+                                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Edit Profil Saya (${memberUser.name})", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+
+                                item {
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     SinergiSectionHeader(
-                                        title = "Daftar Anggota & Pengurus",
+                                        title = "Struktur Divisi Organisasi",
+                                        subtitle = "${divisionList.size} divisi aktif"
+                                    )
+                                }
+
+                                items(divisionList) { div ->
+                                    SinergiGlossyCard(
+                                        accentGradient = SinergiGradients.VioletPink
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(14.dp),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Text(
+                                                text = div.namaDivisi,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "Koordinator: ${div.koordinator} • Kuota: ${div.kuota}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            if (div.deskripsi.isNotBlank()) {
+                                                Text(
+                                                    text = div.deskripsi,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                item {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    SinergiSectionHeader(
+                                        title = "Direktori Anggota & Pengurus",
                                         subtitle = "${userList.size} orang terdaftar"
                                     )
                                 }
-                                items(userList) { u ->
-                                    val isAdmin = u.role == "ADMIN"
-                                    SinergiGlossyCard(
-                                        accentGradient = if (isAdmin) SinergiGradients.BrandHeader else SinergiGradients.EmeraldTeal
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                if (userList.isEmpty()) {
+                                    item {
+                                        Text(
+                                            text = "Anggota tidak ditemukan.",
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(16.dp)
+                                        )
+                                    }
+                                } else {
+                                    items(userList) { u ->
+                                        val isAdmin = u.role == "ADMIN"
+                                        SinergiGlossyCard(
+                                            accentGradient = if (isAdmin) SinergiGradients.BrandHeader else SinergiGradients.EmeraldTeal
                                         ) {
                                             Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(16.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(44.dp)
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            Brush.linearGradient(
-                                                                if (isAdmin) SinergiGradients.VioletPink else SinergiGradients.EmeraldTeal
-                                                            )
-                                                        )
-                                                        .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
-                                                    contentAlignment = Alignment.Center
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.weight(1f)
                                                 ) {
-                                                    Text(
-                                                        text = FormatUtils.getInitials(u.name),
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 14.sp,
-                                                        color = Color.White
-                                                    )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(44.dp)
+                                                            .clip(CircleShape)
+                                                            .background(
+                                                                Brush.linearGradient(
+                                                                    if (isAdmin) SinergiGradients.VioletPink else SinergiGradients.EmeraldTeal
+                                                                )
+                                                            )
+                                                            .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            text = FormatUtils.getInitials(u.name),
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 14.sp,
+                                                            color = Color.White
+                                                        )
+                                                    }
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        Text(
+                                                            text = u.name,
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                        Text(
+                                                            text = "NIM ${u.nim} • ${u.divisionName}",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                        Text(
+                                                            text = "WA: ${u.noTelepon.ifBlank { "-" }} • ${u.email.ifBlank { "-" }}",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.primary,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
                                                 }
-                                                Spacer(modifier = Modifier.width(12.dp))
-                                                Column {
-                                                    Text(
-                                                        text = u.name,
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                    Text(
-                                                        text = "NIM ${u.nim} • ${u.divisionName}",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
 
-                                            SinergiStatusBadge(
-                                                text = if (isAdmin) "Pengurus" else "Anggota",
-                                                bgColor = if (isAdmin) semantic.infoBg else MaterialTheme.colorScheme.surfaceVariant,
-                                                textColor = if (isAdmin) semantic.infoText else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                                SinergiStatusBadge(
+                                                    text = if (isAdmin) "Pengurus" else "Anggota",
+                                                    bgColor = if (isAdmin) semantic.infoBg else MaterialTheme.colorScheme.surfaceVariant,
+                                                    textColor = if (isAdmin) semantic.infoText else MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1351,6 +1433,77 @@ fun MemberHomeScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showAbsensiDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    if (showEditProfileDialog) {
+        var namaProf by remember { mutableStateOf(memberUser.name) }
+        var emailProf by remember { mutableStateOf(memberUser.email) }
+        var phoneProf by remember { mutableStateOf(memberUser.noTelepon) }
+        var divProf by remember { mutableStateOf(memberUser.divisionName) }
+
+        AlertDialog(
+            onDismissRequest = { showEditProfileDialog = false },
+            title = { Text("Edit Profil Saya") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    OutlinedTextField(
+                        value = namaProf,
+                        onValueChange = { namaProf = it },
+                        label = { Text("Nama Lengkap") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = emailProf,
+                        onValueChange = { emailProf = it },
+                        label = { Text("Email") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = phoneProf,
+                        onValueChange = { phoneProf = it },
+                        label = { Text("No. Telepon / WhatsApp") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("Divisi", style = MaterialTheme.typography.labelLarge)
+                    SinergiPillChipRow(
+                        options = availableDivisions.drop(1),
+                        selectedOption = divProf,
+                        onSelect = { divProf = it }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (namaProf.isNotBlank()) {
+                            dashboardViewModel.updateMyProfile(
+                                UpdateProfileRequest(
+                                    name = namaProf.trim(),
+                                    email = emailProf.trim(),
+                                    noTelepon = phoneProf.trim().ifBlank { "-" },
+                                    divisionName = divProf
+                                )
+                            ) {
+                                showEditProfileDialog = false
+                            }
+                        }
+                    }
+                ) {
+                    Text("Simpan Profil")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditProfileDialog = false }) {
                     Text("Batal")
                 }
             }
