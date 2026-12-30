@@ -195,7 +195,7 @@ fun LoginScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Gunakan NIM dan password akun masing-masing.",
+                        text = "Gunakan NIM atau email beserta password akun Anda.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -211,14 +211,14 @@ fun LoginScreen(
                             localError = null
                             authViewModel.clearError()
                         },
-                        label = { Text("NIM") },
-                        placeholder = { Text("Masukkan NIM") },
+                        label = { Text("NIM / Email") },
+                        placeholder = { Text("Masukkan NIM atau email") },
                         leadingIcon = {
                             Icon(Icons.Default.Badge, contentDescription = null)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
+                            keyboardType = KeyboardType.Email,
                             imeAction = ImeAction.Next
                         ),
                         modifier = Modifier.fillMaxWidth()
@@ -268,7 +268,7 @@ fun LoginScreen(
                             val cleanNim = nimInput.trim()
                             val cleanPass = passwordInput.trim()
                             if (cleanNim.isBlank() || cleanPass.isBlank()) {
-                                localError = "NIM dan password wajib diisi"
+                                localError = "NIM/email dan password wajib diisi"
                                 return@SinergiGlossyButton
                             }
                             localError = null

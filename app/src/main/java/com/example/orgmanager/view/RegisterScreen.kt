@@ -1,5 +1,6 @@
 package com.example.orgmanager.view
 
+import android.util.Patterns
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,9 +17,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,10 +66,15 @@ fun RegisterScreen(
 ) {
     var nameInput by remember { mutableStateOf("") }
     var nimInput by remember { mutableStateOf("") }
+    var emailInput by remember { mutableStateOf("") }
+    var phoneInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var selectedRole by remember { mutableStateOf("MEMBER") }
+
+    val isEmailInvalid = emailInput.isNotBlank() && !Patterns.EMAIL_ADDRESS.matcher(emailInput.trim()).matches()
+    val isPasswordTooShort = passwordInput.isNotEmpty() && passwordInput.trim().length < 8
 
     val divisions = remember {
         listOf(
@@ -156,6 +164,48 @@ fun RegisterScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    OutlinedTextField(
+                        value = emailInput,
+                        onValueChange = {
+                            emailInput = it
+                            errorMessage = null
+                            authViewModel.clearError()
+                        },
+                        label = { Text("Email Aktif") },
+                        placeholder = { Text("contoh@student.umy.ac.id") },
+                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                        isError = isEmailInvalid,
+                        supportingText = {
+                            if (isEmailInvalid) {
+                                Text("Format email tidak valid", color = MaterialTheme.colorScheme.error)
+                            }
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = phoneInput,
+                        onValueChange = {
+                            phoneInput = it
+                            errorMessage = null
+                            authViewModel.clearError()
+                        },
+                        label = { Text("No. Telepon / WhatsApp") },
+                        placeholder = { Text("08xxxxxxxxxx") },
+                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Phone,
+                            imeAction = ImeAction.Next
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
                     ExposedDropdownMenuBox(
                         expanded = isDivisionExpanded,
                         onExpandedChange = { isDivisionExpanded = it }
@@ -210,7 +260,17 @@ fun RegisterScreen(
                             authViewModel.clearError()
                         },
                         label = { Text("Password") },
-                        supportingText = { Text("Minimal 6 karakter") },
+                        isError = isPasswordTooShort,
+                        supportingText = {
+                            Text(
+                                text = if (isPasswordTooShort) {
+                                    "Password minimal 8 karakter"
+                                } else {
+                                    "Minimal 8 karakter"
+                                },
+                                color = if (isPasswordTooShort) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
                         leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
@@ -265,15 +325,21 @@ fun RegisterScreen(
                         onClick = {
                             val cleanName = nameInput.trim()
                             val cleanNim = nimInput.trim()
+                            val cleanEmail = emailInput.trim()
+                            val cleanPhone = phoneInput.trim()
                             val cleanPassword = passwordInput.trim()
                             val cleanConfirm = confirmPasswordInput.trim()
 
-                            if (cleanName.isBlank() || cleanNim.isBlank() || cleanPassword.isBlank()) {
+                            if (cleanName.isBlank() || cleanNim.isBlank() || cleanEmail.isBlank() || cleanPhone.isBlank() || cleanPassword.isBlank()) {
                                 errorMessage = "Semua kolom formulir pendaftaran wajib diisi"
                                 return@SinergiGlossyButton
                             }
-                            if (cleanPassword.length < 6) {
-                                errorMessage = "Password minimal harus terdiri dari 6 karakter"
+                            if (!Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
+                                errorMessage = "Format email tidak valid"
+                                return@SinergiGlossyButton
+                            }
+                            if (cleanPassword.length < 8) {
+                                errorMessage = "Password minimal harus terdiri dari 8 karakter"
                                 return@SinergiGlossyButton
                             }
                             if (cleanPassword != cleanConfirm) {
@@ -285,6 +351,8 @@ fun RegisterScreen(
                             authViewModel.register(
                                 name = cleanName,
                                 nim = cleanNim,
+                                email = cleanEmail,
+                                noTelepon = cleanPhone,
                                 password = cleanPassword,
                                 role = selectedRole,
                                 divisionName = selectedDivision,
