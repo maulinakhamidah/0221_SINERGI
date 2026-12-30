@@ -123,6 +123,7 @@ fun MemberHomeScreen(
     var selectedNavTab by remember { mutableIntStateOf(0) }
     var selectedNotulensiDivFilter by remember { mutableStateOf("Semua") }
     var selectedKasDivFilter by remember { mutableStateOf("Semua") }
+    var selectedEventFilter by remember { mutableStateOf("Semua") }
     val availableDivisions = listOf(
         "Semua",
         "Ketua & BPH",
@@ -245,9 +246,18 @@ fun MemberHomeScreen(
                             it.content.contains(searchQuery, ignoreCase = true)
                     }
                     val events = uiState.events.filter {
-                        searchQuery.isBlank() ||
+                        val matchQuery = searchQuery.isBlank() ||
                             it.title.contains(searchQuery, ignoreCase = true) ||
-                            it.location.contains(searchQuery, ignoreCase = true)
+                            it.location.contains(searchQuery, ignoreCase = true) ||
+                            it.status.contains(searchQuery, ignoreCase = true)
+                        val matchStatusTab = when (selectedEventFilter) {
+                            "Mendatang" -> it.status.equals("Direncanakan", ignoreCase = true) ||
+                                it.status.equals("Berlangsung", ignoreCase = true)
+                            "Riwayat Selesai" -> it.status.equals("Selesai", ignoreCase = true) ||
+                                it.status.equals("Dibatalkan", ignoreCase = true)
+                            else -> true
+                        }
+                        matchQuery && matchStatusTab
                     }
                     val myPerizinanList = uiState.perizinanList.filter {
                         it.senderNim == memberUser.nim ||
@@ -455,6 +465,14 @@ fun MemberHomeScreen(
                                     SinergiSectionHeader(
                                         title = "Agenda Kegiatan",
                                         subtitle = "${events.size} kegiatan"
+                                    )
+                                }
+
+                                item {
+                                    SinergiPillChipRow(
+                                        options = listOf("Semua", "Mendatang", "Riwayat Selesai"),
+                                        selectedOption = selectedEventFilter,
+                                        onSelect = { selectedEventFilter = it }
                                     )
                                 }
 

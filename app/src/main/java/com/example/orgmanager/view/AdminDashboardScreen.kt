@@ -143,6 +143,7 @@ fun AdminDashboardScreen(
     val searchQuery = dashboardViewModel.searchQuery
     var selectedDivFilter by remember { mutableStateOf("Semua") }
     var selectedAbsensiDivFilter by remember { mutableStateOf("Semua") }
+    var selectedEventFilter by remember { mutableStateOf("Semua") }
 
     val availableDivisions = listOf(
         "Semua",
@@ -367,9 +368,18 @@ fun AdminDashboardScreen(
                             it.content.contains(searchQuery, ignoreCase = true)
                     }
                     val eventList = uiState.events.filter {
-                        searchQuery.isBlank() ||
+                        val matchQuery = searchQuery.isBlank() ||
                             it.title.contains(searchQuery, ignoreCase = true) ||
-                            it.location.contains(searchQuery, ignoreCase = true)
+                            it.location.contains(searchQuery, ignoreCase = true) ||
+                            it.status.contains(searchQuery, ignoreCase = true)
+                        val matchStatusTab = when (selectedEventFilter) {
+                            "Mendatang" -> it.status.equals("Direncanakan", ignoreCase = true) ||
+                                it.status.equals("Berlangsung", ignoreCase = true)
+                            "Riwayat Selesai" -> it.status.equals("Selesai", ignoreCase = true) ||
+                                it.status.equals("Dibatalkan", ignoreCase = true)
+                            else -> true
+                        }
+                        matchQuery && matchStatusTab
                     }
                     val notulensiList = uiState.notulensiList.filter {
                         searchQuery.isBlank() ||
@@ -598,6 +608,14 @@ fun AdminDashboardScreen(
                                         subtitle = "${eventList.size} agenda",
                                         actionText = "+ Tambah",
                                         onActionClick = onNavigateToEntryKegiatan
+                                    )
+                                }
+
+                                item {
+                                    SinergiPillChipRow(
+                                        options = listOf("Semua", "Mendatang", "Riwayat Selesai"),
+                                        selectedOption = selectedEventFilter,
+                                        onSelect = { selectedEventFilter = it }
                                     )
                                 }
 
