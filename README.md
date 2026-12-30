@@ -102,5 +102,15 @@ app/src/main/java/com/example/orgmanager/
   - Penambahan CRUDS penuh **Struktur Divisi** (`SF-05`) dan **Direktori Anggota + Edit Profil Mandiri** (`SF-04`) di backend & Android.
   - Penyelarasan **Register** (email, nomor telepon WA, validasi password minimal 8 karakter) & **Login** (NIM/email) serta JWT 1 jam / 30 hari (`SF-01`).
   - Penambahan **Status Kegiatan** (`Direncanakan`, `Berlangsung`, `Selesai`, `Dibatalkan`) dan **Ekspor PDF Rekap Kegiatan & Presensi** (`SINERGI_Laporan_Kegiatan_[Tanggal].pdf`) di Scoped Storage (`SF-02`, `SF-07`).
-  - Penambahan **Kategori & Prioritas Pengumuman** (`Urgent`, `Penting`, `Info`), tombol **Tolak Perizinan** (`SF-10`), serta tombol **Hapus Presensi** (`SF-06`).
-  - Verifikasi build APK (`assembleDebug`) tanpa error dan pembaruan dokumentasi `README.md`.
+  - Penambahan **Kategori & Prioritas Pengumuman** (`Urgent`, `Penting`, `Info`) beserta filter chip urgensi, filter tab kegiatan (**Mendatang** / **Riwayat Selesai**), EmptyState pencarian, validasi batas 255 karakter izin, tombol **Tolak Perizinan** (`SF-10`), serta tombol **Hapus Presensi** (`SF-06`).
+  - Penambahan unit test JUnit (`FormatUtilsTest`, `ModelDataTest`, `ApiDtosTest`), proteksi pemulihan sesi korup (`SessionManager`), verifikasi build APK (`assembleDebug`, 18,97 MB) & unit test tanpa error, serta pembaruan dokumentasi `README.md`.
+
+### Pengujian Unit & Build
+
+```bash
+# Menjalankan unit test JUnit
+./gradlew testDebugUnitTest
+
+# Build APK Debug
+./gradlew assembleDebug
+```
