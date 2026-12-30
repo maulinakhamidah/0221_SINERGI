@@ -35,9 +35,22 @@ class SessionManager(context: Context) {
             .putString(KEY_USER_NIM, user.nim)
             .putString(KEY_USER_ROLE, user.role)
             .putString(KEY_USER_DIVISION, user.divisionName)
+            .putString(KEY_USER_EMAIL, user.email)
+            .putString(KEY_USER_PHONE, user.noTelepon)
             .apply()
         OrgDataRepository.currentUser = user
         _session.value = SessionState(isLoggedIn = true, user = user)
+    }
+
+    fun updateSavedUser(user: User) {
+        prefs.edit()
+            .putString(KEY_USER_NAME, user.name)
+            .putString(KEY_USER_DIVISION, user.divisionName)
+            .putString(KEY_USER_EMAIL, user.email)
+            .putString(KEY_USER_PHONE, user.noTelepon)
+            .apply()
+        OrgDataRepository.currentUser = user
+        _session.value = _session.value.copy(user = user)
     }
 
     fun getToken(): String? = prefs.getString(KEY_TOKEN, null)
@@ -59,7 +72,17 @@ class SessionManager(context: Context) {
         val nim = prefs.getString(KEY_USER_NIM, null) ?: return null
         val role = prefs.getString(KEY_USER_ROLE, "MEMBER") ?: "MEMBER"
         val division = prefs.getString(KEY_USER_DIVISION, "Divisi Kominfo") ?: "Divisi Kominfo"
-        return User(id = id, name = name, nim = nim, role = role, divisionName = division)
+        val email = prefs.getString(KEY_USER_EMAIL, "") ?: ""
+        val phone = prefs.getString(KEY_USER_PHONE, "-") ?: "-"
+        return User(
+            id = id,
+            name = name,
+            nim = nim,
+            role = role,
+            divisionName = division,
+            email = email,
+            noTelepon = phone
+        )
     }
 
     fun clearSession() {
@@ -71,6 +94,8 @@ class SessionManager(context: Context) {
             .remove(KEY_USER_NIM)
             .remove(KEY_USER_ROLE)
             .remove(KEY_USER_DIVISION)
+            .remove(KEY_USER_EMAIL)
+            .remove(KEY_USER_PHONE)
             .apply()
         OrgDataRepository.currentUser = null
         _session.value = SessionState(isLoggedIn = false, user = null)
@@ -133,6 +158,8 @@ class SessionManager(context: Context) {
         private const val KEY_USER_NIM = "user_nim"
         private const val KEY_USER_ROLE = "user_role"
         private const val KEY_USER_DIVISION = "user_division"
+        private const val KEY_USER_EMAIL = "user_email"
+        private const val KEY_USER_PHONE = "user_phone"
         private const val KEY_BASE_URL = "api_base_url"
     }
 }

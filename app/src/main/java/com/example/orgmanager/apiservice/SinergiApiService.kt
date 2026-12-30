@@ -5,10 +5,13 @@ import com.example.orgmanager.modeldata.Announcement
 import com.example.orgmanager.modeldata.AuthResponse
 import com.example.orgmanager.modeldata.CheckinPresensiRequest
 import com.example.orgmanager.modeldata.CreateAnnouncementRequest
+import com.example.orgmanager.modeldata.CreateDivisiRequest
 import com.example.orgmanager.modeldata.CreateEventRequest
 import com.example.orgmanager.modeldata.CreateIuranRequest
 import com.example.orgmanager.modeldata.CreateNotulensiRequest
 import com.example.orgmanager.modeldata.CreatePerizinanRequest
+import com.example.orgmanager.modeldata.CreateUserAdminRequest
+import com.example.orgmanager.modeldata.Divisi
 import com.example.orgmanager.modeldata.Event
 import com.example.orgmanager.modeldata.ItemResponse
 import com.example.orgmanager.modeldata.IuranKas
@@ -22,6 +25,7 @@ import com.example.orgmanager.modeldata.RefreshTokenRequest
 import com.example.orgmanager.modeldata.RegisterRequest
 import com.example.orgmanager.modeldata.UpdatePerizinanStatusRequest
 import com.example.orgmanager.modeldata.UpdatePresensiRequest
+import com.example.orgmanager.modeldata.UpdateProfileRequest
 import com.example.orgmanager.modeldata.User
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -41,8 +45,32 @@ interface SinergiApiService {
     @POST("auth/refresh")
     suspend fun refreshToken(@Body body: RefreshTokenRequest): AuthResponse
 
+    @GET("divisi")
+    suspend fun getDivisi(@Query("search") search: String? = null): ListResponse<Divisi>
+
+    @POST("divisi")
+    suspend fun createDivisi(@Body body: CreateDivisiRequest): ItemResponse<Divisi>
+
+    @PUT("divisi/{id}")
+    suspend fun updateDivisi(
+        @Path("id") id: String,
+        @Body body: CreateDivisiRequest
+    ): ItemResponse<Divisi>
+
+    @DELETE("divisi/{id}")
+    suspend fun deleteDivisi(@Path("id") id: String): MessageResponse
+
     @GET("users")
     suspend fun getUsers(@Query("search") search: String? = null): ListResponse<User>
+
+    @POST("users")
+    suspend fun createUser(@Body body: CreateUserAdminRequest): ItemResponse<User>
+
+    @PUT("users/me")
+    suspend fun updateMyProfile(@Body body: UpdateProfileRequest): ItemResponse<User>
+
+    @DELETE("users/{id}")
+    suspend fun deleteUser(@Path("id") id: String): MessageResponse
 
     @GET("kegiatan")
     suspend fun getKegiatan(@Query("search") search: String? = null): ListResponse<Event>

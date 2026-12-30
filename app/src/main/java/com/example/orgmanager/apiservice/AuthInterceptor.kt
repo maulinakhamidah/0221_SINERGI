@@ -27,7 +27,7 @@ class AuthInterceptor(
         }
 
         val response = chain.proceed(requestBuilder.build())
-        if (!isAuthRoute && (response.code == 401 || response.code == 403)) {
+        if (!isAuthRoute && response.code == 401) {
             val refreshToken = sessionManager.getRefreshToken()
             if (!refreshToken.isNullOrBlank()) {
                 val newToken = tryRefreshAccessToken(refreshToken)
@@ -38,7 +38,11 @@ class AuthInterceptor(
                         .header("Authorization", "Bearer $newToken")
                         .build()
                     return chain.proceed(retried)
+                } else {
+                    sessionManager.clearSession()
                 }
+            } else {
+                sessionManager.clearSession()
             }
         }
         return response
