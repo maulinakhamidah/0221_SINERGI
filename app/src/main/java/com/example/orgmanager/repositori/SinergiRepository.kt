@@ -6,10 +6,13 @@ import com.example.orgmanager.modeldata.Announcement
 import com.example.orgmanager.modeldata.ApiErrorParser
 import com.example.orgmanager.modeldata.CheckinPresensiRequest
 import com.example.orgmanager.modeldata.CreateAnnouncementRequest
+import com.example.orgmanager.modeldata.CreateDivisiRequest
 import com.example.orgmanager.modeldata.CreateEventRequest
 import com.example.orgmanager.modeldata.CreateIuranRequest
 import com.example.orgmanager.modeldata.CreateNotulensiRequest
 import com.example.orgmanager.modeldata.CreatePerizinanRequest
+import com.example.orgmanager.modeldata.CreateUserAdminRequest
+import com.example.orgmanager.modeldata.Divisi
 import com.example.orgmanager.modeldata.Event
 import com.example.orgmanager.modeldata.IuranKas
 import com.example.orgmanager.modeldata.LoginRequest
@@ -21,6 +24,7 @@ import com.example.orgmanager.modeldata.RefreshTokenRequest
 import com.example.orgmanager.modeldata.RegisterRequest
 import com.example.orgmanager.modeldata.UpdatePerizinanStatusRequest
 import com.example.orgmanager.modeldata.UpdatePresensiRequest
+import com.example.orgmanager.modeldata.UpdateProfileRequest
 import com.example.orgmanager.modeldata.User
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -44,6 +48,8 @@ class SinergiRepository(
     suspend fun register(
         name: String,
         nim: String,
+        email: String = "",
+        noTelepon: String = "-",
         password: String,
         role: String,
         divisionName: String
@@ -53,6 +59,8 @@ class SinergiRepository(
                 RegisterRequest(
                     name = name.trim(),
                     nim = nim.trim(),
+                    email = email.trim(),
+                    noTelepon = noTelepon.trim().ifBlank { "-" },
                     password = password,
                     role = role,
                     divisionName = divisionName
@@ -81,6 +89,7 @@ class SinergiRepository(
         return try {
             val cleanSearch = search?.trim()?.takeIf { it.isNotBlank() }
             coroutineScope {
+                val divDef = async { api.getDivisi(cleanSearch).data }
                 val usersDef = async { api.getUsers(cleanSearch).data }
                 val eventsDef = async { api.getKegiatan(cleanSearch).data }
                 val annDef = async { api.getPengumuman(cleanSearch).data }
@@ -89,6 +98,7 @@ class SinergiRepository(
                 val izinDef = async { api.getPerizinan(cleanSearch).data }
                 val absenDef = async { api.getPresensi(cleanSearch).data }
 
+                val divs = divDef.await()
                 val users = usersDef.await()
                 val events = eventsDef.await()
                 val anns = annDef.await()
@@ -97,6 +107,7 @@ class SinergiRepository(
                 val izin = izinDef.await()
                 val absen = absenDef.await()
 
+                OrgDataRepository.divisions.apply { clear(); addAll(divs) }
                 OrgDataRepository.users.apply { clear(); addAll(users) }
                 OrgDataRepository.events.apply { clear(); addAll(events) }
                 OrgDataRepository.announcements.apply { clear(); addAll(anns) }
@@ -129,22 +140,73 @@ class SinergiRepository(
         }
     }
 
-    // 1. Pengumuman (CRUDS)
-    suspend fun createAnnouncement(title: String, content: String, date: String): Result<Announcement> =
-        runCatchingApi { api.createPengumuman(CreateAnnouncementRequest(title, content, date)).data!! }
+    // 0. Divisi & Anggota/Profil (CRUDS)
+    suspend fun createDivisi(req: CreateDivisiRequest): Result<Divisi> =
+        runCatchingApi { api.createDivisi(req).data!! }
 
-    suspend fun updateAnnouncement(id: String, title: String, content: String, date: String): Result<Announcement> =
-        runCatchingApi { api.updatePengumuman(id, CreateAnnouncementRequest(title, content, date)).data!! }
+    suspend fun updateDivisi(id: String, req: CreateDivisiRequest): Result<Divisi> =
+        runCatchingApi { api.updateDivisi(id, req).data!! }
+
+    suspend fun deleteDivisi(id: String): Result<Unit> =
+        runCatchingApi { api.deleteDivisi(id); Unit }
+
+    suspend fun createMember(req: CreateUserAdminRequest): Result<User> =
+        runCatchingApi { api.createUser(req).data!! }
+
+    suspend fun updateMyProfile(req: UpdateProfileRequest): Result<User> =
+        runCatchingApi {
+            val updated = api.updateMyProfile(req).data!!
+            sessionManager.updateSavedUser(updated)
+            updated
+        }
+
+    suspend fun deleteMember(id: String): Result<Unit> =
+        runCatchingApi { api.deleteUser(id); Unit }
+
+    // 1. Pengumuman (CRUDS)
+    suspend fun createAnnouncement(
+        title: String,
+        content: String,
+        date: String,
+        kategori: String = "Umum",
+        prioritas: String = "Info"
+    ): Result<Announcement> =
+        runCatchingApi {
+            api.createPengumuman(CreateAnnouncementRequest(title, content, date, kategori, prioritas)).data!!
+        }
+
+    suspend fun updateAnnouncement(
+        id: String,
+        title: String,
+        content: String,
+        date: String,
+        kategori: String = "Umum",
+        prioritas: String = "Info"
+    ): Result<Announcement> =
+        runCatchingApi {
+            api.updatePengumuman(id, CreateAnnouncementRequest(title, content, date, kategori, prioritas)).data!!
+        }
 
     suspend fun deleteAnnouncement(id: String): Result<Unit> =
         runCatchingApi { api.deletePengumuman(id); Unit }
 
     // 2. Kegiatan (CRUDS)
-    suspend fun createEvent(title: String, date: String, location: String): Result<Event> =
-        runCatchingApi { api.createKegiatan(CreateEventRequest(title, date, location)).data!! }
+    suspend fun createEvent(
+        title: String,
+        date: String,
+        location: String,
+        status: String = "Direncanakan"
+    ): Result<Event> =
+        runCatchingApi { api.createKegiatan(CreateEventRequest(title, date, location, status)).data!! }
 
-    suspend fun updateEvent(id: String, title: String, date: String, location: String): Result<Event> =
-        runCatchingApi { api.updateKegiatan(id, CreateEventRequest(title, date, location)).data!! }
+    suspend fun updateEvent(
+        id: String,
+        title: String,
+        date: String,
+        location: String,
+        status: String = "Direncanakan"
+    ): Result<Event> =
+        runCatchingApi { api.updateKegiatan(id, CreateEventRequest(title, date, location, status)).data!! }
 
     suspend fun deleteEvent(id: String): Result<Unit> =
         runCatchingApi { api.deleteKegiatan(id); Unit }
