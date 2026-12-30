@@ -40,7 +40,12 @@ class EntryKegiatanViewModel(
         }
         viewModelScope.launch {
             uiState = uiState.copy(isSubmitting = true, submitError = null)
-            repository.createEvent(form.title.trim(), form.date.trim(), form.location.trim())
+            repository.createEvent(
+                title = form.title.trim(),
+                date = form.date.trim(),
+                location = form.location.trim(),
+                status = form.status
+            )
                 .onSuccess { created ->
                     OrgDataRepository.events.add(0, created)
                     uiState = uiState.copy(isSubmitting = false)
@@ -112,7 +117,13 @@ class EditKegiatanViewModel(
         }
         viewModelScope.launch {
             uiState = uiState.copy(isSubmitting = true, submitError = null)
-            repository.updateEvent(eventId, form.title.trim(), form.date.trim(), form.location.trim())
+            repository.updateEvent(
+                id = eventId,
+                title = form.title.trim(),
+                date = form.date.trim(),
+                location = form.location.trim(),
+                status = form.status
+            )
                 .onSuccess { updated ->
                     val idx = OrgDataRepository.events.indexOfFirst { it.id == eventId }
                     if (idx != -1) OrgDataRepository.events[idx] = updated

@@ -47,6 +47,8 @@ class AuthViewModel(
     fun register(
         name: String,
         nim: String,
+        email: String = "",
+        noTelepon: String = "-",
         password: String,
         role: String,
         divisionName: String,
@@ -55,7 +57,7 @@ class AuthViewModel(
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
-            val res = repository.register(name, nim, password, role, divisionName)
+            val res = repository.register(name, nim, email, noTelepon, password, role, divisionName)
             isLoading = false
             res.onSuccess {
                 onSuccess()

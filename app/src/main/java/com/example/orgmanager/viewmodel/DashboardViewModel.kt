@@ -6,11 +6,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.orgmanager.modeldata.CheckinPresensiRequest
+import com.example.orgmanager.modeldata.CreateDivisiRequest
 import com.example.orgmanager.modeldata.CreateIuranRequest
 import com.example.orgmanager.modeldata.CreateNotulensiRequest
 import com.example.orgmanager.modeldata.CreatePerizinanRequest
+import com.example.orgmanager.modeldata.CreateUserAdminRequest
 import com.example.orgmanager.modeldata.DashboardUiState
 import com.example.orgmanager.modeldata.OrgDataRepository
+import com.example.orgmanager.modeldata.UpdateProfileRequest
 import com.example.orgmanager.repositori.SessionManager
 import com.example.orgmanager.repositori.SinergiRepository
 import kotlinx.coroutines.launch
@@ -23,6 +26,8 @@ class DashboardViewModel(
     var dashboardUiState: DashboardUiState by mutableStateOf(DashboardUiState.Loading)
         private set
 
+    var divisions by mutableStateOf(OrgDataRepository.divisions.toList())
+        private set
     var users by mutableStateOf(OrgDataRepository.users.toList())
         private set
     var announcements by mutableStateOf(OrgDataRepository.announcements.toList())
@@ -85,6 +90,7 @@ class DashboardViewModel(
     }
 
     private fun refreshLocalSnapshots() {
+        divisions = OrgDataRepository.divisions.toList()
         users = OrgDataRepository.users.toList()
         announcements = OrgDataRepository.announcements.toList()
         events = OrgDataRepository.events.toList()
@@ -93,6 +99,7 @@ class DashboardViewModel(
         perizinanList = OrgDataRepository.perizinanList.toList()
         absensiList = OrgDataRepository.absensiList.toList()
         dashboardUiState = DashboardUiState.Success(
+            divisions = divisions,
             users = users,
             announcements = announcements,
             events = events,
@@ -103,9 +110,81 @@ class DashboardViewModel(
         )
     }
 
-    fun addAnnouncement(title: String, content: String, date: String) {
+    fun addDivisi(req: CreateDivisiRequest, onDone: () -> Unit = {}) {
         viewModelScope.launch {
-            repository.createAnnouncement(title, content, date).onSuccess { created ->
+            repository.createDivisi(req).onSuccess { created ->
+                OrgDataRepository.divisions.add(created)
+                refreshLocalSnapshots()
+                actionMessage = "Divisi berhasil ditambahkan"
+                onDone()
+            }.onFailure { actionMessage = it.message }
+        }
+    }
+
+    fun updateDivisi(id: String, req: CreateDivisiRequest, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.updateDivisi(id, req).onSuccess { updated ->
+                val idx = OrgDataRepository.divisions.indexOfFirst { it.id == id }
+                if (idx != -1) OrgDataRepository.divisions[idx] = updated
+                refreshLocalSnapshots()
+                actionMessage = "Divisi berhasil diperbarui"
+                onDone()
+            }.onFailure { actionMessage = it.message }
+        }
+    }
+
+    fun deleteDivisi(id: String) {
+        viewModelScope.launch {
+            repository.deleteDivisi(id).onSuccess {
+                OrgDataRepository.divisions.removeAll { it.id == id }
+                refreshLocalSnapshots()
+                actionMessage = "Divisi berhasil dihapus"
+            }.onFailure { actionMessage = it.message }
+        }
+    }
+
+    fun addMember(req: CreateUserAdminRequest, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.createMember(req).onSuccess { created ->
+                OrgDataRepository.users.add(created)
+                refreshLocalSnapshots()
+                actionMessage = "Anggota baru berhasil didaftarkan"
+                onDone()
+            }.onFailure { actionMessage = it.message }
+        }
+    }
+
+    fun updateMyProfile(req: UpdateProfileRequest, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.updateMyProfile(req).onSuccess { updated ->
+                val idx = OrgDataRepository.users.indexOfFirst { it.id == updated.id }
+                if (idx != -1) OrgDataRepository.users[idx] = updated
+                refreshLocalSnapshots()
+                actionMessage = "Profil berhasil diperbarui"
+                onDone()
+            }.onFailure { actionMessage = it.message }
+        }
+    }
+
+    fun deleteMember(id: String) {
+        viewModelScope.launch {
+            repository.deleteMember(id).onSuccess {
+                OrgDataRepository.users.removeAll { it.id == id }
+                refreshLocalSnapshots()
+                actionMessage = "Akun anggota berhasil dihapus"
+            }.onFailure { actionMessage = it.message }
+        }
+    }
+
+    fun addAnnouncement(
+        title: String,
+        content: String,
+        date: String,
+        kategori: String = "Umum",
+        prioritas: String = "Info"
+    ) {
+        viewModelScope.launch {
+            repository.createAnnouncement(title, content, date, kategori, prioritas).onSuccess { created ->
                 OrgDataRepository.announcements.add(0, created)
                 refreshLocalSnapshots()
                 actionMessage = "Pengumuman ditambahkan"
@@ -113,9 +192,16 @@ class DashboardViewModel(
         }
     }
 
-    fun updateAnnouncement(id: String, title: String, content: String, date: String) {
+    fun updateAnnouncement(
+        id: String,
+        title: String,
+        content: String,
+        date: String,
+        kategori: String = "Umum",
+        prioritas: String = "Info"
+    ) {
         viewModelScope.launch {
-            repository.updateAnnouncement(id, title, content, date).onSuccess { updated ->
+            repository.updateAnnouncement(id, title, content, date, kategori, prioritas).onSuccess { updated ->
                 val idx = OrgDataRepository.announcements.indexOfFirst { it.id == id }
                 if (idx != -1) OrgDataRepository.announcements[idx] = updated
                 refreshLocalSnapshots()
@@ -266,6 +352,16 @@ class DashboardViewModel(
                 if (idx != -1) OrgDataRepository.absensiList[idx] = updated
                 refreshLocalSnapshots()
                 actionMessage = "Status presensi diperbarui"
+            }.onFailure { actionMessage = it.message }
+        }
+    }
+
+    fun deletePresensi(id: String) {
+        viewModelScope.launch {
+            repository.deletePresensi(id).onSuccess {
+                OrgDataRepository.absensiList.removeAll { it.id == id }
+                refreshLocalSnapshots()
+                actionMessage = "Data presensi dihapus"
             }.onFailure { actionMessage = it.message }
         }
     }
