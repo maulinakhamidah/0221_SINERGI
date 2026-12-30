@@ -124,6 +124,7 @@ fun MemberHomeScreen(
     var selectedNotulensiDivFilter by remember { mutableStateOf("Semua") }
     var selectedKasDivFilter by remember { mutableStateOf("Semua") }
     var selectedEventFilter by remember { mutableStateOf("Semua") }
+    var selectedAnnouncementFilter by remember { mutableStateOf("Semua") }
     val availableDivisions = listOf(
         "Semua",
         "Ketua & BPH",
@@ -241,9 +242,13 @@ fun MemberHomeScreen(
                 )
                 is DashboardUiState.Success -> {
                     val announcements = uiState.announcements.filter {
-                        searchQuery.isBlank() ||
+                        val matchQuery = searchQuery.isBlank() ||
                             it.title.contains(searchQuery, ignoreCase = true) ||
-                            it.content.contains(searchQuery, ignoreCase = true)
+                            it.content.contains(searchQuery, ignoreCase = true) ||
+                            it.kategori.contains(searchQuery, ignoreCase = true)
+                        val matchPrio = selectedAnnouncementFilter == "Semua" ||
+                            it.prioritas.equals(selectedAnnouncementFilter, ignoreCase = true)
+                        matchQuery && matchPrio
                     }
                     val events = uiState.events.filter {
                         val matchQuery = searchQuery.isBlank() ||
@@ -401,6 +406,14 @@ fun MemberHomeScreen(
                                     SinergiSectionHeader(
                                         title = "Pengumuman Resmi",
                                         subtitle = "${announcements.size} pengumuman aktif"
+                                    )
+                                }
+
+                                item {
+                                    SinergiPillChipRow(
+                                        options = listOf("Semua", "Urgent", "Penting", "Info"),
+                                        selectedOption = selectedAnnouncementFilter,
+                                        onSelect = { selectedAnnouncementFilter = it }
                                     )
                                 }
 

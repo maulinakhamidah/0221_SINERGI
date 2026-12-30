@@ -144,6 +144,7 @@ fun AdminDashboardScreen(
     var selectedDivFilter by remember { mutableStateOf("Semua") }
     var selectedAbsensiDivFilter by remember { mutableStateOf("Semua") }
     var selectedEventFilter by remember { mutableStateOf("Semua") }
+    var selectedAnnouncementFilter by remember { mutableStateOf("Semua") }
 
     val availableDivisions = listOf(
         "Semua",
@@ -363,9 +364,13 @@ fun AdminDashboardScreen(
                 )
                 is DashboardUiState.Success -> {
                     val announcementList = uiState.announcements.filter {
-                        searchQuery.isBlank() ||
+                        val matchQuery = searchQuery.isBlank() ||
                             it.title.contains(searchQuery, ignoreCase = true) ||
-                            it.content.contains(searchQuery, ignoreCase = true)
+                            it.content.contains(searchQuery, ignoreCase = true) ||
+                            it.kategori.contains(searchQuery, ignoreCase = true)
+                        val matchPrio = selectedAnnouncementFilter == "Semua" ||
+                            it.prioritas.equals(selectedAnnouncementFilter, ignoreCase = true)
+                        matchQuery && matchPrio
                     }
                     val eventList = uiState.events.filter {
                         val matchQuery = searchQuery.isBlank() ||
@@ -507,6 +512,14 @@ fun AdminDashboardScreen(
                                             editingAnnouncement = null
                                             showAddAnnouncementDialog = true
                                         }
+                                    )
+                                }
+
+                                item {
+                                    SinergiPillChipRow(
+                                        options = listOf("Semua", "Urgent", "Penting", "Info"),
+                                        selectedOption = selectedAnnouncementFilter,
+                                        onSelect = { selectedAnnouncementFilter = it }
                                     )
                                 }
 
