@@ -1423,15 +1423,16 @@ fun AdminDashboardScreen(
 
                     OutlinedTextField(
                         value = inputAlasan,
-                        onValueChange = { inputAlasan = it },
+                        onValueChange = { inputAlasan = it.take(255) },
                         label = { Text("Alasan") },
+                        supportingText = { Text("${inputAlasan.length}/255 karakter") },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     Button(
                         onClick = {
-                            if (inputAlasan.isNotBlank()) {
+                            if (inputAgenda.isNotBlank() && inputTanggal.isNotBlank() && inputJam.isNotBlank() && inputAlasan.isNotBlank()) {
                                 dashboardViewModel.addPerizinan(
                                     CreatePerizinanRequest(
                                         senderName = adminUser.name,
@@ -1448,6 +1449,8 @@ fun AdminDashboardScreen(
                                 ) {
                                     inputAlasan = ""
                                 }
+                            } else {
+                                Toast.makeText(context, "Agenda, tanggal, jam, dan alasan izin wajib diisi", Toast.LENGTH_SHORT).show()
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
