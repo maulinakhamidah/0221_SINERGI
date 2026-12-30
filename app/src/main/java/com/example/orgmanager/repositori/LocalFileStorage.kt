@@ -14,15 +14,27 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
+import com.example.orgmanager.modeldata.AbsensiDivisi
+import com.example.orgmanager.modeldata.Event
 import com.example.orgmanager.modeldata.NotulensiRapat
 import java.io.File
 import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 object LocalFileStorage {
     private const val DIR_NOTULENSI = "notulensi_lokal"
+    private const val DIR_LAPORAN = "laporan_kegiatan"
 
     private fun getStorageDir(context: Context): File {
         val dir = File(context.filesDir, DIR_NOTULENSI)
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun getLaporanDir(context: Context): File {
+        val dir = File(context.filesDir, DIR_LAPORAN)
         if (!dir.exists()) dir.mkdirs()
         return dir
     }
@@ -214,6 +226,131 @@ object LocalFileStorage {
 
     fun saveNotulensiReportLocally(context: Context, item: NotulensiRapat): File {
         return saveNotulensiPdfLocally(context, item)
+    }
+
+    /**
+     * FR-FILE-01 & FR-FILE-02: Membuat dan menyimpan berkas PDF rekap agenda kegiatan & presensi
+     * bernama SINERGI_Laporan_Kegiatan_[Tanggal].pdf di Scoped Storage lokal perangkat.
+     */
+    fun exportLaporanKegiatanPdf(
+        context: Context,
+        events: List<Event>,
+        absensiList: List<AbsensiDivisi>
+    ): File {
+        val dateStamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        val displayDate = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(Date())
+        val file = File(getLaporanDir(context), "SINERGI_Laporan_Kegiatan_${dateStamp}.pdf")
+
+        val pdfDocument = PdfDocument()
+        val pageWidth = 595
+        val pageHeight = 842
+        val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
+        val page = pdfDocument.startPage(pageInfo)
+        val canvas = page.canvas
+
+        canvas.drawColor(Color.WHITE)
+
+        val headerBgPaint = Paint().apply {
+            color = Color.rgb(30, 58, 138)
+            style = Paint.Style.FILL
+        }
+        canvas.drawRect(0f, 0f, pageWidth.toFloat(), 96f, headerBgPaint)
+
+        val headerTitlePaint = Paint().apply {
+            color = Color.WHITE
+            textSize = 18f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+        }
+        val headerSubPaint = Paint().apply {
+            color = Color.rgb(219, 234, 254)
+            textSize = 11f
+            isAntiAlias = true
+        }
+        canvas.drawText("SINERGI — LAPORAN REKAP KEGIATAN & PRESENSI", 36f, 42f, headerTitlePaint)
+        canvas.drawText("Dicetak pada: $displayDate WIB • Organisasi Mahasiswa UMY", 36f, 66f, headerSubPaint)
+
+        val sectionPaint = Paint().apply {
+            color = Color.rgb(30, 58, 138)
+            textSize = 13f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+        }
+        val bodyBoldPaint = Paint().apply {
+            color = Color.rgb(24, 28, 36)
+            textSize = 11f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+        }
+        val bodyPaint = Paint().apply {
+            color = Color.rgb(51, 65, 85)
+            textSize = 10.5f
+            isAntiAlias = true
+        }
+        val dividerPaint = Paint().apply {
+            color = Color.rgb(203, 213, 225)
+            strokeWidth = 1f
+        }
+
+        var y = 128f
+        val hadirCount = absensiList.count { it.statusKehadiran == "HADIR" }
+        val izinCount = absensiList.count { it.statusKehadiran == "IZIN" }
+        val sakitCount = absensiList.count { it.statusKehadiran == "SAKIT" }
+        val alphaCount = absensiList.count { it.statusKehadiran == "ALPHA" }
+
+        canvas.drawText("1. Ringkasan Metrik Organisasi", 36f, y, sectionPaint)
+        y += 20f
+        canvas.drawText(
+            "Total Agenda: ${events.size} | Presensi: Hadir $hadirCount, Izin $izinCount, Sakit $sakitCount, Alpha $alphaCount",
+            36f,
+            y,
+            bodyPaint
+        )
+        y += 16f
+        canvas.drawLine(36f, y, (pageWidth - 36).toFloat(), y, dividerPaint)
+        y += 24f
+
+        canvas.drawText("2. Daftar Agenda Kegiatan (${events.size})", 36f, y, sectionPaint)
+        y += 20f
+
+        if (events.isEmpty()) {
+            canvas.drawText("Belum ada data agenda kegiatan.", 36f, y, bodyPaint)
+            y += 20f
+        } else {
+            events.forEachIndexed { idx, ev ->
+                if (y > pageHeight - 140f) return@forEachIndexed
+                canvas.drawText("${idx + 1}. ${ev.title} [${ev.status}]", 36f, y, bodyBoldPaint)
+                y += 15f
+                canvas.drawText("    Tanggal: ${ev.date}  |  Lokasi: ${ev.location}", 36f, y, bodyPaint)
+                y += 20f
+            }
+        }
+
+        y += 6f
+        canvas.drawLine(36f, y, (pageWidth - 36).toFloat(), y, dividerPaint)
+        y += 24f
+
+        if (y < pageHeight - 80f) {
+            canvas.drawText("3. Rekapitulasi Presensi Kehadiran (${absensiList.size})", 36f, y, sectionPaint)
+            y += 20f
+            absensiList.take(12).forEachIndexed { idx, abs ->
+                if (y > pageHeight - 40f) return@forEachIndexed
+                canvas.drawText(
+                    "${idx + 1}. ${abs.namaAnggota} (${abs.divisionName}) — ${abs.statusKehadiran} [${abs.jamPresensi}]",
+                    36f,
+                    y,
+                    bodyPaint
+                )
+                y += 16f
+            }
+        }
+
+        pdfDocument.finishPage(page)
+        FileOutputStream(file).use { out ->
+            pdfDocument.writeTo(out)
+        }
+        pdfDocument.close()
+        return file
     }
 
     fun readLocalText(pathOrUri: String): String? {
