@@ -3,6 +3,15 @@ package com.example.orgmanager.modeldata
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class Divisi(
+    val id: String,
+    val namaDivisi: String,
+    val deskripsi: String = "",
+    val koordinator: String = "Koordinator Divisi",
+    val kuota: Int = 20
+)
+
+@Serializable
 data class User(
     val id: String,
     val name: String,
@@ -98,6 +107,15 @@ data class AbsensiDivisi(
 )
 
 object OrgDataRepository {
+    val divisions = mutableListOf(
+        Divisi("1", "Ketua & BPH", "Badan Pengurus Harian inti organisasi", "Maulina Khamidah", 10),
+        Divisi("2", "Divisi Kominfo", "Komunikasi, informasi, media sosial, dan dokumentasi", "Ahmad Arsyad", 25),
+        Divisi("3", "Divisi PSDM", "Pengembangan sumber daya mahasiswa dan kaderisasi", "Rania Dewi Wicaksono", 25),
+        Divisi("4", "Divisi Hubungan Masyarakat", "Relasi eksternal, sponsorship, dan kemitraan kampus", "Budi Santoso", 25),
+        Divisi("5", "Divisi Dana Usaha", "Penggalangan dana mandiri dan kewirausahaan", "Kevin Sanjaya", 20),
+        Divisi("6", "Divisi Minat & Bakat", "Pengembangan kreativitas, seni, dan olahraga anggota", "Bagas Firmansyah", 20)
+    )
+
     // Daftar awal pengguna sebelum sinkronisasi dengan backend (autentikasi selalu lewat API)
     val users = mutableListOf(
         User(

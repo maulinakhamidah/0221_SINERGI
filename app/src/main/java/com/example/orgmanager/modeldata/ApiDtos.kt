@@ -18,6 +18,8 @@ data class LoginRequest(
 data class RegisterRequest(
     val name: String,
     val nim: String,
+    val email: String = "",
+    val noTelepon: String = "-",
     val password: String,
     val role: String,
     val divisionName: String
@@ -61,14 +63,44 @@ data class MessageResponse(
 data class CreateEventRequest(
     val title: String,
     val date: String,
-    val location: String
+    val location: String,
+    val status: String = "Direncanakan"
 )
 
 @Serializable
 data class CreateAnnouncementRequest(
     val title: String,
     val content: String,
-    val date: String
+    val date: String,
+    val kategori: String = "Umum",
+    val prioritas: String = "Info"
+)
+
+@Serializable
+data class CreateDivisiRequest(
+    val namaDivisi: String,
+    val deskripsi: String,
+    val koordinator: String,
+    val kuota: Int = 20
+)
+
+@Serializable
+data class UpdateProfileRequest(
+    val name: String,
+    val email: String,
+    val noTelepon: String,
+    val divisionName: String
+)
+
+@Serializable
+data class CreateUserAdminRequest(
+    val name: String,
+    val nim: String,
+    val email: String = "",
+    val noTelepon: String = "-",
+    val divisionName: String,
+    val role: String = "MEMBER",
+    val password: String = ""
 )
 
 @Serializable

@@ -3,6 +3,7 @@ package com.example.orgmanager.modeldata
 sealed interface DashboardUiState {
     data object Loading : DashboardUiState
     data class Success(
+        val divisions: List<Divisi> = emptyList(),
         val users: List<User>,
         val announcements: List<Announcement>,
         val events: List<Event>,
