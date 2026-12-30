@@ -118,6 +118,17 @@ fun KegiatanFormBody(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    Text(
+                        text = "Status Kegiatan",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    SinergiPillChipRow(
+                        options = listOf("Direncanakan", "Berlangsung", "Selesai", "Dibatalkan"),
+                        selectedOption = form.status.ifBlank { "Direncanakan" },
+                        onSelect = { onValueChange(form.copy(status = it)) }
+                    )
+
                     Spacer(modifier = Modifier.height(4.dp))
 
                     SinergiGlossyButton(
