@@ -394,6 +394,17 @@ fun MemberHomeScreen(
                                     )
                                 }
 
+                                if (announcements.isEmpty()) {
+                                    item {
+                                        Text(
+                                            text = "Pengumuman tidak ditemukan",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+                                        )
+                                    }
+                                }
+
                                 items(announcements) { ann ->
                                     SinergiGlossyCard(
                                         accentGradient = SinergiGradients.AmberRose
@@ -482,6 +493,17 @@ fun MemberHomeScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text("Ekspor Jadwal Kegiatan (PDF)", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+
+                                if (events.isEmpty()) {
+                                    item {
+                                        Text(
+                                            text = "Tidak ada kegiatan yang sesuai kriteria pencarian",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+                                        )
                                     }
                                 }
 
